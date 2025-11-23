@@ -1,0 +1,2154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>TrueBits Payroll</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(err => {
+          console.warn("Service worker registration failed:", err);
+        });
+      });
+    }
+  </script>
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f4f5fb;
+      color: #111827;
+    }
+
+    /* Activation screen */
+    #activationScreen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #1e3a8a 0, #020617 60%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      color: #f9fafb;
+      padding: 1rem;
+    }
+    .activation-card {
+      background: rgba(15,23,42,0.96);
+      border-radius: 1rem;
+      padding: 1rem 1.2rem;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+      border: 1px solid rgba(148,163,184,0.6);
+    }
+    .activation-card h1 {
+      margin: 0 0 0.4rem;
+      font-size: 1.4rem;
+    }
+    .activation-card small {
+      font-size: 0.78rem;
+      opacity: 0.9;
+    }
+    .activation-card label {
+      margin-top: 0.6rem;
+      display: block;
+      font-size: 0.8rem;
+    }
+    .activation-card input[type="text"],
+    .activation-card input[type="date"] {
+      width: 100%;
+      padding: 0.4rem 0.5rem;
+      border-radius: 0.6rem;
+      border: 1px solid #4b5563;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 0.85rem;
+      margin-top: 0.15rem;
+    }
+    .activation-card button {
+      margin-top: 0.8rem;
+      width: 100%;
+      border-radius: 999px;
+      border: none;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.85rem;
+      background: #22c55e;
+      color: #020617;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .activation-note {
+      margin-top: 0.4rem;
+      font-size: 0.72rem;
+      color: #9ca3af;
+    }
+    .activation-error {
+      margin-top: 0.4rem;
+      font-size: 0.78rem;
+      color: #fecaca;
+    }
+
+    header {
+      background: #1e3a8a;
+      color: #fff;
+      padding: 0.8rem 1.3rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+    header small {
+      font-size: 0.75rem;
+      opacity: 0.85;
+    }
+    .header-right {
+      display: flex;
+      gap: 0.8rem;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+    }
+    .header-right select {
+      padding: 0.2rem 0.4rem;
+      border-radius: 999px;
+      border: none;
+      font-size: 0.75rem;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 1.2rem auto 2rem;
+      padding: 0 0.8rem;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .company-select {
+      display: flex;
+      gap: 0.3rem;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+    }
+    .company-select select,
+    .company-select input {
+      padding: 0.25rem 0.4rem;
+      border-radius: 0.6rem;
+      border: 1px solid #d1d5db;
+      font-size: 0.8rem;
+      min-width: 140px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.8rem;
+    }
+    .tab-btn {
+      border: none;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      background: #e5e7eb;
+      cursor: pointer;
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .tab-btn.active {
+      background: #1d4ed8;
+      color: #fff;
+      box-shadow: 0 2px 5px rgba(37,99,235,0.4);
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 0.9rem;
+      padding: 0.9rem 1rem;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.08);
+      margin-bottom: 1rem;
+    }
+    .card h2 {
+      margin: 0 0 0.35rem;
+      font-size: 1rem;
+    }
+    .card small {
+      color: #6b7280;
+      font-size: 0.78rem;
+    }
+    .hidden { display: none; }
+
+    form.grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.5rem 0.7rem;
+      margin-top: 0.6rem;
+      margin-bottom: 0.6rem;
+    }
+
+    label {
+      font-size: 0.78rem;
+      color: #4b5563;
+      display: block;
+      margin-bottom: 0.1rem;
+    }
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 0.35rem 0.45rem;
+      border-radius: 0.55rem;
+      border: 1px solid #d1d5db;
+      font-size: 0.8rem;
+    }
+    textarea { resize: vertical; }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    button.btn {
+      border: none;
+      border-radius: 999px;
+      padding: 0.45rem 0.95rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: #1d4ed8;
+      color: #fff;
+    }
+    button.btn.secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+    button.btn.small {
+      padding: 0.25rem 0.6rem;
+      font-size: 0.7rem;
+      border-radius: 999px;
+    }
+
+    .table-wrapper {
+      max-height: 340px;
+      overflow: auto;
+      border-radius: 0.7rem;
+      border: 1px solid #e5e7eb;
+      background: #fafafa;
+      margin-top: 0.6rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+    th, td {
+      padding: 0.28rem 0.35rem;
+      border-bottom: 1px solid #e5e7eb;
+      white-space: nowrap;
+      text-align: left;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #f9fafb;
+      z-index: 1;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+    }
+    .badge.active { background: #dcfce7; color: #166534; }
+    .badge.inactive { background: #fee2e2; color: #b91c1c; }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      color: #6b7280;
+      margin-top: 0.4rem;
+    }
+    .pill {
+      border-radius: 999px;
+      padding: 0.1rem 0.45rem;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 0.75rem;
+    }
+
+    select.status-select {
+      width: 3.2rem;
+      padding: 0.1rem 0.2rem;
+      font-size: 0.7rem;
+      border-radius: 0.4rem;
+      border: 1px solid #e5e7eb;
+    }
+
+    .status-P { background: #dcfce7; }
+    .status-A { background: #fee2e2; }
+    .status-L { background: #e0f2fe; }
+    .status-H { background: #fef9c3; }
+    .status-W { background: #e5e7eb; }
+
+    .no-data {
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-top: 0.5rem;
+    }
+
+    .flex-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .small-input {
+      width: 3rem;
+      padding: 0.1rem 0.2rem;
+      border-radius: 0.4rem;
+      border: 1px solid #d1d5db;
+      font-size: 0.75rem;
+    }
+
+    /* Payslip */
+    #payslipModal,
+    #ownerPwModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    #payslipContent,
+    #ownerPwContent {
+      background: #fff;
+      max-width: 600px;
+      width: 95%;
+      border-radius: 0.8rem;
+      padding: 1rem 1.1rem;
+      box-shadow: 0 10px 30px rgba(15,23,42,0.4);
+      max-height: 90vh;
+      overflow: auto;
+    }
+    #payslipContent h3,
+    #ownerPwContent h3 {
+      margin-top: 0;
+      margin-bottom: 0.4rem;
+    }
+    .ps-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+    }
+    .ps-block {
+      border: 1px solid #e5e7eb;
+      border-radius: 0.6rem;
+      padding: 0.5rem 0.6rem;
+      margin-top: 0.4rem;
+      font-size: 0.78rem;
+    }
+    .ps-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.2rem;
+    }
+    .ps-total {
+      font-weight: 600;
+      margin-top: 0.3rem;
+      padding-top: 0.3rem;
+      border-top: 1px dashed #d1d5db;
+    }
+
+    /* Owner password modal */
+    #ownerPwContent label {
+      font-size: 0.8rem;
+      color: #4b5563;
+    }
+    #ownerPwContent input[type="password"] {
+      width: 100%;
+      padding: 0.35rem 0.45rem;
+      border-radius: 0.55rem;
+      border: 1px solid #d1d5db;
+      font-size: 0.8rem;
+      margin-bottom: 0.5rem;
+    }
+
+    /* AI panel */
+    .ai-log {
+      border-radius: 0.6rem;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      padding: 0.5rem;
+      max-height: 260px;
+      overflow: auto;
+      font-size: 0.78rem;
+    }
+    .ai-log-entry { margin-bottom: 0.4rem; }
+    .ai-log-entry strong {
+      display: inline-block;
+      margin-bottom: 0.1rem;
+    }
+    .ai-chat-messages {
+      max-height: 220px;
+      overflow: auto;
+      border-radius: 0.6rem;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      padding: 0.5rem;
+      font-size: 0.78rem;
+      margin-bottom: 0.4rem;
+    }
+    .msg { margin-bottom: 0.35rem; }
+    .msg.user { text-align: right; }
+    .msg.user span {
+      background: #1d4ed8;
+      color: #fff;
+      padding: 0.25rem 0.5rem;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .msg.ai span {
+      background: #e5e7eb;
+      padding: 0.25rem 0.5rem;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    @media (max-width: 768px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .table-wrapper { max-height: 260px; }
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #payslipContent, #payslipContent * {
+        visibility: visible;
+      }
+      #payslipContent {
+        position: absolute;
+        inset: 0;
+        margin: 0 auto;
+        box-shadow: none;
+        max-width: none;
+        max-height: none;
+      }
+      #payslipModal {
+        background: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ACTIVATION SCREEN -->
+<div id="activationScreen">
+  <div class="activation-card">
+    <h1>TrueBits Payroll</h1>
+    <small>Enter your activation code and license expiry date to continue.</small>
+    <form id="activationForm">
+      <label for="activationCode">Activation Code</label>
+	<input type="password" id="activationCode" autocomplete="off" />
+
+
+      <label for="activationExpiry">Licence Expiry Date</label>
+      <input type="date" id="activationExpiry" />
+
+      <button type="submit">Activate</button>
+      <div id="activationError" class="activation-error"></div>
+      <div class="activation-note">
+        </div>
+    </form>
+  </div>
+</div>
+
+<header>
+  <div>
+    <h1>TrueBits Payroll</h1>
+    <small>Simple offline payroll & attendance for any business.</small>
+  </div>
+  <div class="header-right">
+    <span>Role:
+      <select id="roleSelect">
+        <option value="owner">Owner (protected)</option>
+        <option value="staff">Staff (attendance only)</option>
+      </select>
+    </span>
+    <span>AI Mode:
+      <select id="aiModeSelect">
+        <option value="light">1 - Light (Rule-based)</option>
+        <option value="offline">2 - Smart Offline Model</option>
+        <option value="cloud">3 - Cloud API</option>
+      </select>
+    </span>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Top: company + backup -->
+  <div class="top-row">
+    <div class="company-select">
+      <span>Company:</span>
+      <select id="companySelect"></select>
+      <input id="newCompanyName" type="text" placeholder="Add company / branch" />
+      <button class="btn small" id="addCompanyBtn">Add</button>
+    </div>
+    <div>
+      <button class="btn small secondary" id="exportJsonBtn">⬇ Export Backup</button>
+      <button class="btn small secondary" id="importJsonBtn">⬆ Import Backup</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" />
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="employeesTab">👤 Employees</button>
+    <button class="tab-btn" data-tab="attendanceTab">🗓️ Attendance</button>
+    <button class="tab-btn" data-tab="salaryTab">💰 Salary</button>
+    <button class="tab-btn" data-tab="loansTab">🏦 Loans & Advances</button>
+    <button class="tab-btn" data-tab="payslipTab">🧾 Payslip</button>
+    <button class="tab-btn" data-tab="reportsTab">📊 Reports</button>
+    <button class="tab-btn" data-tab="aiTab">🤖 AI Assistant</button>
+    <button class="tab-btn" id="settingsTabBtn" data-tab="settingsTab" style="display:none;">⚙️ Settings</button>
+  </div>
+
+  <!-- EMPLOYEES -->
+  <section id="employeesTab" class="card">
+    <div class="flex-between">
+      <div>
+        <h2>Employees</h2>
+        <small>Active employees appear in Attendance and Salary.</small>
+      </div>
+      <button class="btn small secondary" id="exportEmployeesCsvBtn">Export Employees CSV</button>
+    </div>
+
+    <form id="employeeForm" class="grid">
+      <div>
+        <label for="empName">Name</label>
+        <input id="empName" type="text" required />
+      </div>
+      <div>
+        <label for="empDesignation">Designation</label>
+        <input id="empDesignation" type="text" placeholder="Staff / Manager" />
+      </div>
+      <div>
+        <label for="empSalaryType">Salary Type</label>
+        <select id="empSalaryType">
+          <option value="monthly">Monthly</option>
+          <option value="daily">Daily</option>
+        </select>
+      </div>
+      <div>
+        <label for="empMonthlySalary">Monthly Salary</label>
+        <input id="empMonthlySalary" type="number" min="0" placeholder="e.g. 25000" />
+      </div>
+      <div>
+        <label for="empDailyRate">Daily Rate</label>
+        <input id="empDailyRate" type="number" min="0" placeholder="auto if monthly" />
+      </div>
+      <div>
+        <label for="empStatus">Status</label>
+        <select id="empStatus">
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+      <div style="align-self:end;">
+        <button type="submit" class="btn">➕ Add Employee</button>
+      </div>
+    </form>
+
+    <div class="meta">
+      <span class="pill">Tip</span>
+      <span>If salary type is Monthly, Daily Rate can be blank. It’s auto-calculated on days in month.</span>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+        <tr>
+          <th>Emp ID</th>
+          <th>Name</th>
+          <th>Designation</th>
+          <th>Type</th>
+          <th>Monthly</th>
+          <th>Daily</th>
+          <th>Status</th>
+        </tr>
+        </thead>
+        <tbody id="employeesTableBody"></tbody>
+      </table>
+    </div>
+    <div id="employeesEmpty" class="no-data hidden">No employees yet. Add some above.</div>
+  </section>
+
+  <!-- ATTENDANCE -->
+  <section id="attendanceTab" class="card hidden">
+    <div class="flex-between">
+      <div>
+        <h2>Attendance</h2>
+        <small>Mark P / A / L / H / W (weekly off).</small>
+      </div>
+      <div class="meta">
+        <span>Month:
+          <select id="attMonth"></select>
+        </span>
+        <span>Year:
+          <select id="attYear"></select>
+        </span>
+        <span class="pill">Auto-saved</span>
+      </div>
+    </div>
+
+    <div class="meta">
+      <button class="btn small secondary" id="markAllPresentBtn">Mark all days P</button>
+      <button class="btn small secondary" id="markSundaysOffBtn">Set Sundays as W</button>
+      <button class="btn small secondary" id="clearMonthBtn">Clear this month</button>
+      <button class="btn small secondary" id="exportAttendanceCsvBtn">Export Attendance CSV</button>
+    </div>
+
+    <div class="table-wrapper">
+      <table id="attendanceTable">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div id="attendanceEmpty" class="no-data hidden">
+      Add at least one active employee.
+    </div>
+  </section>
+
+  <!-- SALARY -->
+  <section id="salaryTab" class="card hidden">
+    <div class="flex-between">
+      <div>
+        <h2>Salary Sheet</h2>
+        <small>Auto-calculated from attendance + loans/advances.</small>
+      </div>
+      <div class="meta">
+        <span>Month:
+          <select id="salMonth"></select>
+        </span>
+        <span>Year:
+          <select id="salYear"></select>
+        </span>
+        <button class="btn small secondary" id="generateSalaryBtn">⚙️ Generate</button>
+        <button class="btn small secondary" id="exportSalaryCsvBtn">Export Salary CSV</button>
+      </div>
+    </div>
+
+    <div class="meta">
+      <button class="btn small secondary" id="aiSalaryAuditBtn">🤖 Run AI Salary Audit</button>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+        <tr>
+          <th>Emp ID</th>
+          <th>Name</th>
+          <th>Present</th>
+          <th>Absent</th>
+          <th>Leave</th>
+          <th>Payable</th>
+          <th>Per Day</th>
+          <th>OT Hrs</th>
+          <th>OT Rate</th>
+          <th>Bonus</th>
+          <th>Loans/Adv</th>
+          <th>Other Ded</th>
+          <th>Net Salary</th>
+          <th>Payslip</th>
+        </tr>
+        </thead>
+        <tbody id="salaryTableBody"></tbody>
+      </table>
+    </div>
+    <div id="salaryEmpty" class="no-data hidden">No salary data. Generate after attendance.</div>
+  </section>
+
+  <!-- LOANS & ADVANCES -->
+  <section id="loansTab" class="card hidden">
+    <div class="flex-between">
+      <div>
+        <h2>Loans & Advances</h2>
+        <small>Manage salary advances, festival advances and company loans.</small>
+      </div>
+    </div>
+
+    <form id="loanForm" class="grid" style="margin-top:0.6rem;">
+      <div>
+        <label for="loanEmpSelect">Employee</label>
+        <select id="loanEmpSelect"></select>
+      </div>
+      <div>
+        <label for="loanType">Type</label>
+        <select id="loanType">
+          <option value="salary_advance">Salary Advance</option>
+          <option value="festival_advance">Festival Advance</option>
+          <option value="loan">Loan (EMI)</option>
+          <option value="custom">Custom Deduction</option>
+        </select>
+      </div>
+      <div>
+        <label for="loanName">Name / Festival / Note</label>
+        <input id="loanName" type="text" placeholder="Diwali advance / Company loan / etc." />
+      </div>
+      <div>
+        <label for="loanAmount">Total Amount</label>
+        <input id="loanAmount" type="number" min="0" />
+      </div>
+      <div>
+        <label for="loanMonthlyDeduction">Monthly Deduction (EMI)</label>
+        <input id="loanMonthlyDeduction" type="number" min="0" placeholder="e.g. 2000" />
+      </div>
+      <div>
+        <label for="loanStartMonth">Start Month</label>
+        <select id="loanStartMonth"></select>
+      </div>
+      <div>
+        <label for="loanStartYear">Start Year</label>
+        <select id="loanStartYear"></select>
+      </div>
+      <div>
+        <label for="loanActive">Status</label>
+        <select id="loanActive">
+          <option value="active">Active</option>
+          <option value="closed">Closed</option>
+        </select>
+      </div>
+      <div style="align-self:end;">
+        <button type="submit" class="btn small">➕ Add / Save</button>
+      </div>
+    </form>
+
+    <div class="meta">
+      <span class="pill">Info</span>
+      <span>Monthly deduction will be suggested automatically in the Salary Sheet as loan/advance deduction.</span>
+    </div>
+
+    <div class="table-wrapper" style="margin-top:0.6rem;">
+      <table>
+        <thead>
+          <tr>
+            <th>Emp</th>
+            <th>Type</th>
+            <th>Name</th>
+            <th>Total</th>
+            <th>Monthly Ded</th>
+            <th>Start</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="loansTableBody"></tbody>
+      </table>
+    </div>
+    <div id="loansEmpty" class="no-data hidden">No loans / advances yet.</div>
+  </section>
+
+  <!-- PAYSLIP -->
+  <section id="payslipTab" class="card hidden">
+    <h2>Payslip Generator</h2>
+    <small>Use "View" button in Salary tab, then Print → Save as PDF.</small>
+    <div class="no-data">Open payslip from Salary tab.</div>
+  </section>
+
+  <!-- REPORTS -->
+  <section id="reportsTab" class="card hidden">
+    <div class="flex-between">
+      <div>
+        <h2>Reports & Dashboard</h2>
+        <small>Monthly salary overview and AI audit log.</small>
+      </div>
+      <div class="meta">
+        <span>Month:
+          <select id="repMonth"></select>
+        </span>
+        <span>Year:
+          <select id="repYear"></select>
+        </span>
+        <button class="btn small secondary" id="refreshReportBtn">Refresh</button>
+      </div>
+    </div>
+
+    <div class="meta">
+      <span>Total Net Salary: <strong id="repTotalSalary">0</strong></span>
+      <button class="btn small secondary" id="aiAttendanceAuditBtn">🤖 Run AI Attendance Audit</button>
+    </div>
+
+    <canvas id="salaryChart" style="margin-top:0.6rem; max-height:260px;"></canvas>
+
+    <div style="margin-top:0.8rem;">
+      <h3 style="margin:0 0 0.3rem;font-size:0.9rem;">AI Audit Log</h3>
+      <div id="aiAuditLog" class="ai-log"></div>
+    </div>
+  </section>
+
+  <!-- AI ASSISTANT -->
+  <section id="aiTab" class="card hidden">
+    <div class="flex-between">
+      <div>
+        <h2>AI Assistant</h2>
+        <small>Ask questions like "total payroll this month" or "how many days did Rahul work?".</small>
+      </div>
+    </div>
+
+    <div id="aiChatMessages" class="ai-chat-messages"></div>
+    <textarea id="aiChatInput" rows="2" placeholder="Ask something about payroll or attendance..."></textarea>
+    <div class="meta">
+      <button class="btn small" id="aiChatSendBtn">Send</button>
+      <span>Mode:
+        <span id="aiModeLabel" class="pill">Light (Rule-based)</span>
+      </span>
+    </div>
+  </section>
+
+  <!-- SETTINGS (OWNER ONLY) -->
+  <section id="settingsTab" class="card hidden">
+    <div class="flex-between">
+      <div>
+        <h2>Settings</h2>
+        <small>Owner-only settings: password and license management.</small>
+      </div>
+    </div>
+
+    <div class="card" style="padding:0.6rem 0.8rem; margin-top:0.6rem;">
+      <h3 style="margin:0 0 0.4rem;font-size:0.9rem;">License Information</h3>
+      <div class="meta">
+        <span>Code: <strong id="licenseInfoCode">-</strong></span>
+        <span>Expiry: <strong id="licenseInfoExpiry">-</strong></span>
+        <span>Status: <strong id="licenseInfoStatus">-</strong></span>
+      </div>
+      <form id="licenseForm" class="grid" style="margin-top:0.6rem;">
+        <div>
+          <label for="newLicenseCode">New Activation Code</label>
+          <input type="text" id="newLicenseCode" placeholder="Leave blank to keep same" />
+        </div>
+        <div>
+          <label for="newLicenseExpiry">Extend / Change Expiry</label>
+          <input type="date" id="newLicenseExpiry" />
+        </div>
+        <div style="align-self:end;">
+          <button type="submit" class="btn small">💾 Update License</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card" style="padding:0.6rem 0.8rem; margin-top:0.6rem;">
+      <h3 style="margin:0 0 0.4rem;font-size:0.9rem;">Owner Password</h3>
+      <small>Current owner access is required when switching role to Owner.</small>
+      <form id="passwordForm" class="grid" style="margin-top:0.6rem;">
+        <div>
+          <label for="currentOwnerPassword">Current Password</label>
+          <input type="password" id="currentOwnerPassword" />
+        </div>
+        <div>
+          <label for="newOwnerPassword">New Password</label>
+          <input type="password" id="newOwnerPassword" />
+        </div>
+        <div>
+          <label for="confirmOwnerPassword">Confirm New Password</label>
+          <input type="password" id="confirmOwnerPassword" />
+        </div>
+        <div style="align-self:end;">
+          <button type="submit" class="btn small">🔑 Change Password</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<!-- Payslip modal -->
+<div id="payslipModal">
+  <div id="payslipContent">
+    <div class="flex-between">
+      <h3>Payslip</h3>
+      <div>
+        <button class="btn small secondary" id="printPayslipBtn">Print / PDF</button>
+        <button class="btn small secondary" id="closePayslipBtn">Close</button>
+      </div>
+    </div>
+    <div id="payslipInner"></div>
+  </div>
+</div>
+
+<!-- Owner password modal -->
+<div id="ownerPwModal">
+  <div id="ownerPwContent">
+    <div class="flex-between">
+      <h3>Owner Login</h3>
+      <button class="btn small secondary" id="cancelOwnerPwBtn">Cancel</button>
+    </div>
+    <p style="font-size:0.8rem; color:#4b5563; margin-top:0.3rem;">
+      Enter owner password to access Owner role.
+    </p>
+    <label for="ownerPwInput">Password</label>
+    <input type="password" id="ownerPwInput" />
+    <div style="margin-top:0.4rem;">
+      <button class="btn small" id="submitOwnerPwBtn">Unlock Owner</button>
+    </div>
+    <div id="ownerPwError" style="margin-top:0.3rem; font-size:0.78rem; color:#b91c1c;"></div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "truebits_full_payroll_v2";
+  const LICENSE_KEY = "truebits_payroll_license";
+  const OWNER_PW_KEY = "truebits_payroll_owner_pw";
+  const DEFAULT_OWNER_PASSWORD = "Neson@123";
+  const INITIAL_ACTIVATION_CODE = "7922691122691179";
+
+  let appData = { companies: [], activeCompanyId: null };
+  let ownerUnlocked = false;
+
+  // --- License helpers ---
+  function loadLicense() {
+    try {
+      const raw = localStorage.getItem(LICENSE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (e) { return null; }
+  }
+  function saveLicense(lic) {
+    localStorage.setItem(LICENSE_KEY, JSON.stringify(lic));
+  }
+  function isLicenseValid(lic) {
+    if (!lic || !lic.expiry) return false;
+    const today = new Date();
+    const exp = new Date(lic.expiry);
+    exp.setHours(23,59,59,999);
+    return exp >= today;
+  }
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) appData = JSON.parse(raw);
+    } catch (e) {
+      console.error(e);
+    }
+    if (!Array.isArray(appData.companies)) appData.companies = [];
+  }
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+  }
+  function getActiveCompany() {
+    const c = appData.companies.find(c => c.id === appData.activeCompanyId) || null;
+    if (c && !c.loans) c.loans = {};
+    return c;
+  }
+  function createCompany(name) {
+    const id = "C" + Date.now().toString(36);
+    const company = {
+      id,
+      name: name || "Company " + (appData.companies.length + 1),
+      employees: [],
+      attendance: {},
+      loans: {}
+    };
+    appData.companies.push(company);
+    appData.activeCompanyId = id;
+    saveData();
+    return company;
+  }
+
+  // Owner password storage
+  function ensureOwnerPassword() {
+    let stored = localStorage.getItem(OWNER_PW_KEY);
+    if (!stored) {
+      localStorage.setItem(OWNER_PW_KEY, btoa(DEFAULT_OWNER_PASSWORD));
+    }
+  }
+  function verifyOwnerPassword(input) {
+    const stored = localStorage.getItem(OWNER_PW_KEY) || "";
+    return btoa(input) === stored;
+  }
+  function setOwnerPassword(newPass) {
+    localStorage.setItem(OWNER_PW_KEY, btoa(newPass));
+  }
+
+  // DOM refs
+  const activationScreen = document.getElementById("activationScreen");
+  const activationForm = document.getElementById("activationForm");
+  const activationCodeInput = document.getElementById("activationCode");
+  const activationExpiryInput = document.getElementById("activationExpiry");
+  const activationError = document.getElementById("activationError");
+
+  const roleSelect = document.getElementById("roleSelect");
+  const aiModeSelect = document.getElementById("aiModeSelect");
+  const aiModeLabel = document.getElementById("aiModeLabel");
+  const companySelect = document.getElementById("companySelect");
+  const newCompanyNameInput = document.getElementById("newCompanyName");
+  const addCompanyBtn = document.getElementById("addCompanyBtn");
+
+  const tabButtons = document.querySelectorAll(".tab-btn");
+  const employeesTab = document.getElementById("employeesTab");
+  const attendanceTab = document.getElementById("attendanceTab");
+  const salaryTab = document.getElementById("salaryTab");
+  const loansTab = document.getElementById("loansTab");
+  const payslipTab = document.getElementById("payslipTab");
+  const reportsTab = document.getElementById("reportsTab");
+  const aiTab = document.getElementById("aiTab");
+  const settingsTab = document.getElementById("settingsTab");
+  const settingsTabBtn = document.getElementById("settingsTabBtn");
+
+  const employeesTableBody = document.getElementById("employeesTableBody");
+  const employeesEmpty = document.getElementById("employeesEmpty");
+
+  const employeeForm = document.getElementById("employeeForm");
+  const empNameInput = document.getElementById("empName");
+  const empDesignationInput = document.getElementById("empDesignation");
+  const empSalaryTypeInput = document.getElementById("empSalaryType");
+  const empMonthlySalaryInput = document.getElementById("empMonthlySalary");
+  const empDailyRateInput = document.getElementById("empDailyRate");
+  const empStatusInput = document.getElementById("empStatus");
+
+  const attMonthSelect = document.getElementById("attMonth");
+  const attYearSelect = document.getElementById("attYear");
+  const attendanceTableHead = document.querySelector("#attendanceTable thead");
+  const attendanceTableBody = document.querySelector("#attendanceTable tbody");
+  const attendanceEmpty = document.getElementById("attendanceEmpty");
+  const markAllPresentBtn = document.getElementById("markAllPresentBtn");
+  const markSundaysOffBtn = document.getElementById("markSundaysOffBtn");
+  const clearMonthBtn = document.getElementById("clearMonthBtn");
+
+  const salMonthSelect = document.getElementById("salMonth");
+  const salYearSelect = document.getElementById("salYear");
+  const salaryTableBody = document.getElementById("salaryTableBody");
+  const salaryEmpty = document.getElementById("salaryEmpty");
+  const generateSalaryBtn = document.getElementById("generateSalaryBtn");
+  const aiSalaryAuditBtn = document.getElementById("aiSalaryAuditBtn");
+
+  const exportJsonBtn = document.getElementById("exportJsonBtn");
+  const importJsonBtn = document.getElementById("importJsonBtn");
+  const importFileInput = document.getElementById("importFile");
+
+  const exportEmployeesCsvBtn = document.getElementById("exportEmployeesCsvBtn");
+  const exportAttendanceCsvBtn = document.getElementById("exportAttendanceCsvBtn");
+  const exportSalaryCsvBtn = document.getElementById("exportSalaryCsvBtn");
+
+  const payslipModal = document.getElementById("payslipModal");
+  const payslipInner = document.getElementById("payslipInner");
+  const closePayslipBtn = document.getElementById("closePayslipBtn");
+  const printPayslipBtn = document.getElementById("printPayslipBtn");
+
+  const repMonthSelect = document.getElementById("repMonth");
+  const repYearSelect = document.getElementById("repYear");
+  const repTotalSalarySpan = document.getElementById("repTotalSalary");
+  const refreshReportBtn = document.getElementById("refreshReportBtn");
+  const salaryChartCanvas = document.getElementById("salaryChart");
+  const aiAttendanceAuditBtn = document.getElementById("aiAttendanceAuditBtn");
+  const aiAuditLog = document.getElementById("aiAuditLog");
+  let salaryChart = null;
+
+  // Loans DOM
+  const loanForm = document.getElementById("loanForm");
+  const loanEmpSelect = document.getElementById("loanEmpSelect");
+  const loanTypeSelect = document.getElementById("loanType");
+  const loanNameInput = document.getElementById("loanName");
+  const loanAmountInput = document.getElementById("loanAmount");
+  const loanMonthlyDeductionInput = document.getElementById("loanMonthlyDeduction");
+  const loanStartMonthSelect = document.getElementById("loanStartMonth");
+  const loanStartYearSelect = document.getElementById("loanStartYear");
+  const loanActiveSelect = document.getElementById("loanActive");
+  const loansTableBody = document.getElementById("loansTableBody");
+  const loansEmpty = document.getElementById("loansEmpty");
+
+  // AI chat
+  const aiChatMessages = document.getElementById("aiChatMessages");
+  const aiChatInput = document.getElementById("aiChatInput");
+  const aiChatSendBtn = document.getElementById("aiChatSendBtn");
+
+  // Owner password modal
+  const ownerPwModal = document.getElementById("ownerPwModal");
+  const ownerPwInput = document.getElementById("ownerPwInput");
+  const submitOwnerPwBtn = document.getElementById("submitOwnerPwBtn");
+  const cancelOwnerPwBtn = document.getElementById("cancelOwnerPwBtn");
+  const ownerPwError = document.getElementById("ownerPwError");
+
+  // Settings forms
+  const licenseInfoCode = document.getElementById("licenseInfoCode");
+  const licenseInfoExpiry = document.getElementById("licenseInfoExpiry");
+  const licenseInfoStatus = document.getElementById("licenseInfoStatus");
+  const licenseForm = document.getElementById("licenseForm");
+  const newLicenseCodeInput = document.getElementById("newLicenseCode");
+  const newLicenseExpiryInput = document.getElementById("newLicenseExpiry");
+
+  const passwordForm = document.getElementById("passwordForm");
+  const currentOwnerPasswordInput = document.getElementById("currentOwnerPassword");
+  const newOwnerPasswordInput = document.getElementById("newOwnerPassword");
+  const confirmOwnerPasswordInput = document.getElementById("confirmOwnerPassword");
+
+  // Month / year helpers
+  function populateMonthYearSelects() {
+    const months = [
+      "01 - Jan","02 - Feb","03 - Mar","04 - Apr",
+      "05 - May","06 - Jun","07 - Jul","08 - Aug",
+      "09 - Sep","10 - Oct","11 - Nov","12 - Dec"
+    ];
+    [attMonthSelect, salMonthSelect, repMonthSelect, loanStartMonthSelect].forEach(sel => {
+      sel.innerHTML = "";
+      months.forEach((label, idx) => {
+        const opt = document.createElement("option");
+        opt.value = idx + 1;
+        opt.textContent = label;
+        sel.appendChild(opt);
+      });
+    });
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    [attYearSelect, salYearSelect, repYearSelect, loanStartYearSelect].forEach(sel => {
+      sel.innerHTML = "";
+      for (let y = currentYear - 2; y <= currentYear + 2; y++) {
+        const opt = document.createElement("option");
+        opt.value = y;
+        opt.textContent = y;
+        sel.appendChild(opt);
+      }
+      sel.value = currentYear;
+    });
+    const m = now.getMonth() + 1;
+    [attMonthSelect, salMonthSelect, repMonthSelect, loanStartMonthSelect].forEach(sel => sel.value = m);
+  }
+  function getDaysInMonth(m, y) { return new Date(y, m, 0).getDate(); }
+  function getMonthKey(m, y) { return y + "-" + String(m).padStart(2, "0"); }
+
+  // Tabs & role
+  tabButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tabId = btn.dataset.tab;
+      tabButtons.forEach(b => b.classList.toggle("active", b === btn));
+      [employeesTab, attendanceTab, salaryTab, loansTab, payslipTab, reportsTab, aiTab, settingsTab]
+        .forEach(sec => sec.classList.add("hidden"));
+      document.getElementById(tabId).classList.remove("hidden");
+
+      const role = roleSelect.value;
+      if (role === "staff") {
+        employeesTab.classList.add("hidden");
+        reportsTab.classList.add("hidden");
+        loansTab.classList.add("hidden");
+        salaryTab.classList.add("hidden");
+        settingsTab.classList.add("hidden");
+        settingsTabBtn.classList.remove("active");
+        if (tabId === "employeesTab" || tabId === "reportsTab" || tabId === "loansTab" || tabId === "salaryTab" || tabId === "settingsTab") {
+          attendanceTab.classList.remove("hidden");
+        }
+      }
+      if (tabId === "settingsTab" && !ownerUnlocked) {
+        // block settings if somehow clicked
+        attendanceTab.classList.remove("hidden");
+        settingsTab.classList.add("hidden");
+      }
+    });
+  });
+
+  roleSelect.addEventListener("change", () => {
+    const newRole = roleSelect.value;
+    if (newRole === "owner") {
+      // Require password
+      ownerPwInput.value = "";
+      ownerPwError.textContent = "";
+      ownerPwModal.style.display = "flex";
+    } else {
+      // Staff mode
+      ownerUnlocked = false;
+      settingsTabBtn.style.display = "none";
+      const activeBtn = document.querySelector(".tab-btn.active");
+      if (activeBtn) activeBtn.click();
+    }
+  });
+
+  submitOwnerPwBtn.addEventListener("click", () => {
+    const pw = ownerPwInput.value;
+    if (!verifyOwnerPassword(pw)) {
+      ownerPwError.textContent = "Incorrect password.";
+      return;
+    }
+    ownerUnlocked = true;
+    ownerPwModal.style.display = "none";
+    settingsTabBtn.style.display = "inline-flex";
+    ownerPwError.textContent = "";
+  });
+
+  cancelOwnerPwBtn.addEventListener("click", () => {
+    ownerPwModal.style.display = "none";
+    roleSelect.value = "staff";
+  });
+
+  ownerPwModal.addEventListener("click", e => {
+    if (e.target === ownerPwModal) {
+      ownerPwModal.style.display = "none";
+      roleSelect.value = "staff";
+    }
+  });
+
+  aiModeSelect.addEventListener("change", () => {
+    const mode = aiModeSelect.value;
+    if (mode === "light") aiModeLabel.textContent = "Light (Rule-based)";
+    if (mode === "offline") aiModeLabel.textContent = "Smart Offline (Stub)";
+    if (mode === "cloud") aiModeLabel.textContent = "Cloud API (Stub)";
+  });
+
+  // Company select
+  function renderCompanySelect() {
+    companySelect.innerHTML = "";
+    if (!appData.companies.length) {
+      const o = document.createElement("option");
+      o.value = "";
+      o.textContent = "No company (create one)";
+      companySelect.appendChild(o);
+      return;
+    }
+    appData.companies.forEach(c => {
+      const o = document.createElement("option");
+      o.value = c.id;
+      o.textContent = c.name;
+      companySelect.appendChild(o);
+    });
+    if (!appData.activeCompanyId) {
+      appData.activeCompanyId = appData.companies[0].id;
+      saveData();
+    }
+    companySelect.value = appData.activeCompanyId;
+  }
+  companySelect.addEventListener("change", () => {
+    appData.activeCompanyId = companySelect.value;
+    saveData();
+    renderAll();
+  });
+  addCompanyBtn.addEventListener("click", () => {
+    const name = newCompanyNameInput.value.trim();
+    const c = createCompany(name);
+    newCompanyNameInput.value = "";
+    renderCompanySelect();
+    companySelect.value = c.id;
+    renderAll();
+  });
+
+  // Employees
+  function renderLoanEmployeeSelect() {
+    const company = getActiveCompany();
+    loanEmpSelect.innerHTML = "";
+    if (!company || !company.employees.length) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "No employees";
+      loanEmpSelect.appendChild(opt);
+      return;
+    }
+    company.employees.forEach(emp => {
+      const opt = document.createElement("option");
+      opt.value = emp.id;
+      opt.textContent = emp.name;
+      loanEmpSelect.appendChild(opt);
+    });
+  }
+
+  function renderEmployees() {
+    const company = getActiveCompany();
+    employeesTableBody.innerHTML = "";
+    if (!company || !company.employees.length) {
+      employeesEmpty.classList.remove("hidden");
+      renderLoanEmployeeSelect();
+      return;
+    }
+    employeesEmpty.classList.add("hidden");
+    company.employees.forEach(emp => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${emp.id}</td>
+        <td>${emp.name}</td>
+        <td>${emp.designation || "-"}</td>
+        <td>${emp.salaryType === "monthly" ? "Monthly" : "Daily"}</td>
+        <td>${emp.monthlySalary ? emp.monthlySalary.toFixed(2) : "-"}</td>
+        <td>${emp.dailyRate ? emp.dailyRate.toFixed(2) : "-"}</td>
+        <td><span class="badge ${emp.status === "active" ? "active" : "inactive"}">${emp.status}</span></td>
+      `;
+      employeesTableBody.appendChild(tr);
+    });
+    renderLoanEmployeeSelect();
+  }
+
+  employeeForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const company = getActiveCompany();
+    if (!company) return;
+    const name = empNameInput.value.trim();
+    if (!name) return;
+    const emp = {
+      id: "E" + Date.now().toString(36),
+      name,
+      designation: empDesignationInput.value.trim(),
+      salaryType: empSalaryTypeInput.value,
+      monthlySalary: Number(empMonthlySalaryInput.value) || 0,
+      dailyRate: Number(empDailyRateInput.value) || 0,
+      status: empStatusInput.value
+    };
+    company.employees.push(emp);
+    saveData();
+    empNameInput.value = "";
+    empDesignationInput.value = "";
+    empMonthlySalaryInput.value = "";
+    empDailyRateInput.value = "";
+    renderEmployees();
+    renderAttendance();
+  });
+
+  // Attendance
+  attMonthSelect.addEventListener("change", renderAttendance);
+  attYearSelect.addEventListener("change", renderAttendance);
+
+  function renderAttendance() {
+    const company = getActiveCompany();
+    attendanceTableHead.innerHTML = "";
+    attendanceTableBody.innerHTML = "";
+    if (!company || !company.employees.length) {
+      attendanceEmpty.classList.remove("hidden");
+      return;
+    }
+    const active = company.employees.filter(e => e.status === "active");
+    if (!active.length) {
+      attendanceEmpty.textContent = "No active employees.";
+      attendanceEmpty.classList.remove("hidden");
+      return;
+    }
+    attendanceEmpty.classList.add("hidden");
+    const m = Number(attMonthSelect.value);
+    const y = Number(attYearSelect.value);
+    const days = getDaysInMonth(m, y);
+    const key = getMonthKey(m, y);
+    if (!company.attendance[key]) company.attendance[key] = {};
+    const monthData = company.attendance[key];
+
+    const head = document.createElement("tr");
+    head.innerHTML = "<th>Name</th>";
+    for (let d = 1; d <= days; d++) {
+      const th = document.createElement("th");
+      th.textContent = d;
+      head.appendChild(th);
+    }
+    head.innerHTML += "<th>P</th><th>A</th><th>L</th><th>W</th><th>Payable</th>";
+    attendanceTableHead.appendChild(head);
+
+    active.forEach(emp => {
+      if (!monthData[emp.id]) monthData[emp.id] = {};
+      const rowData = monthData[emp.id];
+      let present = 0, absent = 0, leave = 0, weeklyOff = 0;
+      const tr = document.createElement("tr");
+      const nameTd = document.createElement("td");
+      nameTd.textContent = emp.name;
+      tr.appendChild(nameTd);
+
+      for (let d = 1; d <= days; d++) {
+        const s = rowData[d] || "";
+        if (s === "P") present += 1;
+        else if (s === "H") present += 0.5;
+        else if (s === "A") absent += 1;
+        else if (s === "L") leave += 1;
+        else if (s === "W") weeklyOff += 1;
+        const td = document.createElement("td");
+        const sel = document.createElement("select");
+        sel.className = "status-select" + (s ? " status-" + s : "");
+        sel.dataset.empId = emp.id;
+        sel.dataset.day = d;
+        ["", "P", "A", "L", "H", "W"].forEach(v => {
+          const o = document.createElement("option");
+          o.value = v;
+          o.textContent = v;
+          sel.appendChild(o);
+        });
+        sel.value = s;
+        td.appendChild(sel);
+        tr.appendChild(td);
+      }
+      const payable = present;
+      tr.innerHTML += `<td>${present}</td><td>${absent}</td><td>${leave}</td><td>${weeklyOff}</td><td>${payable}</td>`;
+      attendanceTableBody.appendChild(tr);
+    });
+    saveData();
+  }
+
+  attendanceTableBody.addEventListener("change", e => {
+    const t = e.target;
+    if (!t.classList.contains("status-select")) return;
+    const company = getActiveCompany();
+    if (!company) return;
+    const empId = t.dataset.empId;
+    const day = Number(t.dataset.day);
+    const status = t.value;
+    const m = Number(attMonthSelect.value);
+    const y = Number(attYearSelect.value);
+    const key = getMonthKey(m, y);
+    if (!company.attendance[key]) company.attendance[key] = {};
+    if (!company.attendance[key][empId]) company.attendance[key][empId] = {};
+    const row = company.attendance[key][empId];
+    if (status) row[day] = status; else delete row[day];
+    saveData();
+    renderAttendance();
+  });
+
+  markAllPresentBtn.addEventListener("click", () => {
+    const company = getActiveCompany();
+    if (!company) return;
+    const m = Number(attMonthSelect.value);
+    const y = Number(attYearSelect.value);
+    const key = getMonthKey(m, y);
+    const days = getDaysInMonth(m, y);
+    if (!company.attendance[key]) company.attendance[key] = {};
+    const monthData = company.attendance[key];
+    company.employees.filter(e => e.status === "active").forEach(emp => {
+      if (!monthData[emp.id]) monthData[emp.id] = {};
+      const row = monthData[emp.id];
+      for (let d = 1; d <= days; d++) row[d] = "P";
+    });
+    saveData();
+    renderAttendance();
+  });
+
+  markSundaysOffBtn.addEventListener("click", () => {
+    const company = getActiveCompany();
+    if (!company) return;
+    const m = Number(attMonthSelect.value);
+    const y = Number(attYearSelect.value);
+    const key = getMonthKey(m, y);
+    const days = getDaysInMonth(m, y);
+    if (!company.attendance[key]) company.attendance[key] = {};
+    const monthData = company.attendance[key];
+    company.employees.filter(e => e.status === "active").forEach(emp => {
+      if (!monthData[emp.id]) monthData[emp.id] = {};
+      const row = monthData[emp.id];
+      for (let d = 1; d <= days; d++) {
+        const dt = new Date(y, m - 1, d);
+        if (dt.getDay() === 0) row[d] = "W";
+      }
+    });
+    saveData();
+    renderAttendance();
+  });
+
+  clearMonthBtn.addEventListener("click", () => {
+    const company = getActiveCompany();
+    if (!company) return;
+    const m = Number(attMonthSelect.value);
+    const y = Number(attYearSelect.value);
+    const key = getMonthKey(m, y);
+    if (company.attendance[key] && confirm("Clear attendance for this month?")) {
+      delete company.attendance[key];
+      saveData();
+      renderAttendance();
+    }
+  });
+
+  // Attendance summary
+  function calcAttendanceSummary(company, m, y) {
+    const key = getMonthKey(m, y);
+    const days = getDaysInMonth(m, y);
+    const monthData = (company.attendance && company.attendance[key]) || {};
+    const map = {};
+    company.employees.filter(e => e.status === "active").forEach(emp => {
+      const row = monthData[emp.id] || {};
+      let present = 0, absent = 0, leave = 0, weeklyOff = 0;
+      for (let d = 1; d <= days; d++) {
+        const s = row[d];
+        if (s === "P") present += 1;
+        else if (s === "H") present += 0.5;
+        else if (s === "A") absent += 1;
+        else if (s === "L") leave += 1;
+        else if (s === "W") weeklyOff += 1;
+      }
+      map[emp.id] = { present, absent, leave, weeklyOff, payable: present };
+    });
+    return map;
+  }
+
+  // Loans & advances
+  function renderLoans() {
+    const company = getActiveCompany();
+    loansTableBody.innerHTML = "";
+    if (!company) {
+      loansEmpty.textContent = "No company selected.";
+      loansEmpty.classList.remove("hidden");
+      return;
+    }
+    if (!company.loans) company.loans = {};
+    const all = [];
+    Object.keys(company.loans).forEach(empId => {
+      const emp = company.employees.find(e => e.id === empId);
+      const items = company.loans[empId] || [];
+      items.forEach(l => all.push({ emp, loan: l }));
+    });
+    if (!all.length) {
+      loansEmpty.textContent = "No loans / advances yet.";
+      loansEmpty.classList.remove("hidden");
+      return;
+    }
+    loansEmpty.classList.add("hidden");
+    all.forEach(({ emp, loan }) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${emp ? emp.name : loan.empId}</td>
+        <td>${loan.type}</td>
+        <td>${loan.name || "-"}</td>
+        <td>${loan.amount.toFixed(2)}</td>
+        <td>${loan.monthlyDeduction.toFixed(2)}</td>
+        <td>${String(loan.startMonth).padStart(2,"0")}/${loan.startYear}</td>
+        <td>${loan.status}</td>
+      `;
+      loansTableBody.appendChild(tr);
+    });
+  }
+
+  loanForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const company = getActiveCompany();
+    if (!company) return;
+    if (!company.loans) company.loans = {};
+    const empId = loanEmpSelect.value;
+    if (!empId) return;
+    const type = loanTypeSelect.value;
+    const name = loanNameInput.value.trim();
+    const amount = Number(loanAmountInput.value) || 0;
+    const monthlyDeduction = Number(loanMonthlyDeductionInput.value) || 0;
+    const startMonth = Number(loanStartMonthSelect.value);
+    const startYear = Number(loanStartYearSelect.value);
+    const status = loanActiveSelect.value;
+    if (!amount || !monthlyDeduction) {
+      alert("Please enter amount and monthly deduction.");
+      return;
+    }
+    const entry = {
+      id: "L" + Date.now().toString(36),
+      empId,
+      type,
+      name,
+      amount,
+      monthlyDeduction,
+      startMonth,
+      startYear,
+      status
+    };
+    if (!company.loans[empId]) company.loans[empId] = [];
+    company.loans[empId].push(entry);
+    saveData();
+    renderLoans();
+    loanNameInput.value = "";
+    loanAmountInput.value = "";
+    loanMonthlyDeductionInput.value = "";
+  });
+
+  function getSuggestedLoanDeduction(empId, month, year) {
+    const company = getActiveCompany();
+    if (!company || !company.loans) return 0;
+    const items = company.loans[empId] || [];
+    let total = 0;
+    items.forEach(l => {
+      if (l.status !== "active") return;
+      const started = year > l.startYear || (year === l.startYear && month >= l.startMonth);
+      if (!started) return;
+      total += l.monthlyDeduction || 0;
+    });
+    return total;
+  }
+
+  // Salary
+  generateSalaryBtn.addEventListener("click", renderSalary);
+
+  function renderSalary() {
+    const company = getActiveCompany();
+    salaryTableBody.innerHTML = "";
+    if (!company || !company.employees.length) {
+      salaryEmpty.textContent = "No employees.";
+      salaryEmpty.classList.remove("hidden");
+      return;
+    }
+    const m = Number(salMonthSelect.value);
+    const y = Number(salYearSelect.value);
+    const days = getDaysInMonth(m, y);
+    const sumMap = calcAttendanceSummary(company, m, y);
+    let any = false;
+    company.employees.filter(e => e.status === "active").forEach(emp => {
+      const s = sumMap[emp.id] || { present: 0, absent: 0, leave: 0, payable: 0 };
+      if (s.present === 0 && s.absent === 0 && s.leave === 0) return;
+      any = true;
+      let perDay = emp.dailyRate || 0;
+      if (emp.salaryType === "monthly") perDay = (emp.monthlySalary || 0) / days;
+      const base = perDay * s.payable;
+      const suggestedLoan = getSuggestedLoanDeduction(emp.id, m, y);
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${emp.id}</td>
+        <td>${emp.name}</td>
+        <td>${s.present}</td>
+        <td>${s.absent}</td>
+        <td>${s.leave}</td>
+        <td>${s.payable}</td>
+        <td>${perDay.toFixed(2)}</td>
+        <td><input type="number" class="small-input" data-type="otHrs" data-emp="${emp.id}" value="0"></td>
+        <td><input type="number" class="small-input" data-type="otRate" data-emp="${emp.id}" value="${perDay.toFixed(2)}"></td>
+        <td><input type="number" class="small-input" data-type="bonus" data-emp="${emp.id}" value="0"></td>
+        <td><input type="number" class="small-input" data-type="loanAdvDed" data-emp="${emp.id}" value="${suggestedLoan.toFixed(2)}" title="Loan/Advance deductions"></td>
+        <td><input type="number" class="small-input" data-type="otherDed" data-emp="${emp.id}" value="0"></td>
+        <td class="net-salary" data-emp="${emp.id}">${base.toFixed(2)}</td>
+        <td><button class="btn small secondary" data-payslip="${emp.id}">View</button></td>
+      `;
+      salaryTableBody.appendChild(tr);
+    });
+    if (!any) {
+      salaryEmpty.textContent = "No attendance found for this month.";
+      salaryEmpty.classList.remove("hidden");
+    } else {
+      salaryEmpty.classList.add("hidden");
+    }
+    updateNetSalaries();
+  }
+
+  function updateNetSalaries() {
+    const company = getActiveCompany();
+    if (!company) return;
+    const m = Number(salMonthSelect.value);
+    const y = Number(salYearSelect.value);
+    const days = getDaysInMonth(m, y);
+    const sumMap = calcAttendanceSummary(company, m, y);
+    salaryTableBody.querySelectorAll("tr").forEach(tr => {
+      const netCell = tr.querySelector(".net-salary");
+      if (!netCell) return;
+      const empId = netCell.dataset.emp;
+      const emp = company.employees.find(e => e.id === empId);
+      const s = sumMap[empId] || { payable: 0 };
+      let perDay = emp.dailyRate || 0;
+      if (emp.salaryType === "monthly") perDay = (emp.monthlySalary || 0) / days;
+      const base = perDay * s.payable;
+      const otHrs = Number(tr.querySelector('input[data-type="otHrs"]').value) || 0;
+      const otRate = Number(tr.querySelector('input[data-type="otRate"]').value) || 0;
+      const bonus = Number(tr.querySelector('input[data-type="bonus"]').value) || 0;
+      const loanAdvDed = Number(tr.querySelector('input[data-type="loanAdvDed"]').value) || 0;
+      const otherDed = Number(tr.querySelector('input[data-type="otherDed"]').value) || 0;
+      const net = base + otHrs * otRate + bonus - loanAdvDed - otherDed;
+      netCell.textContent = net.toFixed(2);
+    });
+  }
+
+  salaryTableBody.addEventListener("input", e => {
+    if (e.target.matches('input[data-type]')) updateNetSalaries();
+  });
+
+  salaryTableBody.addEventListener("click", e => {
+    const btn = e.target.closest("button[data-payslip]");
+    if (!btn) return;
+    openPayslip(btn.dataset.payslip);
+  });
+
+  function openPayslip(empId) {
+    const company = getActiveCompany();
+    if (!company) return;
+    const m = Number(salMonthSelect.value);
+    const y = Number(salYearSelect.value);
+    const days = getDaysInMonth(m, y);
+    const sumMap = calcAttendanceSummary(company, m, y);
+    const s = sumMap[empId] || { present: 0, absent: 0, leave: 0, weeklyOff: 0, payable: 0 };
+    const emp = company.employees.find(e => e.id === empId);
+    const row = salaryTableBody.querySelector(`.net-salary[data-emp="${empId}"]`).closest("tr");
+    let perDay = emp.dailyRate || 0;
+    if (emp.salaryType === "monthly") perDay = (emp.monthlySalary || 0) / days;
+    const base = perDay * s.payable;
+    const otHrs = Number(row.querySelector('input[data-type="otHrs"]').value) || 0;
+    const otRate = Number(row.querySelector('input[data-type="otRate"]').value) || 0;
+    const bonus = Number(row.querySelector('input[data-type="bonus"]').value) || 0;
+    const loanAdvDed = Number(row.querySelector('input[data-type="loanAdvDed"]').value) || 0;
+    const otherDed = Number(row.querySelector('input[data-type="otherDed"]').value) || 0;
+    const otPay = otHrs * otRate;
+    const net = base + otPay + bonus - loanAdvDed - otherDed;
+    const monthLabel = salMonthSelect.options[salMonthSelect.selectedIndex].textContent;
+    const ts = new Date().toLocaleString();
+
+    payslipInner.innerHTML = `
+      <div class="ps-header">
+        <div>
+          <strong>${company.name}</strong><br>
+          <span style="font-size:0.75rem;">Generated by TrueBits Payroll</span>
+        </div>
+        <div style="font-size:0.8rem;">
+          <div><strong>Pay Period:</strong> ${monthLabel} ${y}</div>
+          <div><strong>Generated:</strong> ${ts}</div>
+        </div>
+      </div>
+      <div class="ps-block">
+        <div class="ps-row"><span><strong>Employee:</strong> ${emp.name}</span><span><strong>ID:</strong> ${emp.id}</span></div>
+        <div class="ps-row"><span><strong>Designation:</strong> ${emp.designation || "-"}</span><span><strong>Type:</strong> ${emp.salaryType}</span></div>
+      </div>
+      <div class="ps-block">
+        <div class="ps-row"><span>Present Days:</span><span>${s.present}</span></div>
+        <div class="ps-row"><span>Absent Days:</span><span>${s.absent}</span></div>
+        <div class="ps-row"><span>Leave Days:</span><span>${s.leave}</span></div>
+        <div class="ps-row"><span>Weekly Off:</span><span>${s.weeklyOff}</span></div>
+        <div class="ps-total ps-row"><span>Payable Days:</span><span>${s.payable}</span></div>
+      </div>
+      <div class="ps-block">
+        <div class="ps-row"><span>Per Day Rate</span><span>${perDay.toFixed(2)}</span></div>
+        <div class="ps-row"><span>Base Salary</span><span>${base.toFixed(2)}</span></div>
+        <div class="ps-row"><span>OT</span><span>${otHrs} × ${otRate.toFixed(2)} = ${otPay.toFixed(2)}</span></div>
+        <div class="ps-row"><span>Bonus</span><span>${bonus.toFixed(2)}</span></div>
+        <div class="ps-row"><span>Loans/Advances Deduction</span><span>- ${loanAdvDed.toFixed(2)}</span></div>
+        <div class="ps-row"><span>Other Deductions</span><span>- ${otherDed.toFixed(2)}</span></div>
+        <div class="ps-total ps-row"><span>Net Pay</span><span>${net.toFixed(2)}</span></div>
+      </div>
+      <div class="ps-block">
+        <div style="height:40px;"></div>
+        <div class="ps-row">
+          <span>Employee Signature</span>
+          <span>Authorised Signatory</span>
+        </div>
+      </div>
+    `;
+    payslipModal.style.display = "flex";
+  }
+
+  closePayslipBtn.addEventListener("click", () => payslipModal.style.display = "none");
+  printPayslipBtn.addEventListener("click", () => window.print());
+  payslipModal.addEventListener("click", e => {
+    if (e.target === payslipModal) payslipModal.style.display = "none";
+  });
+
+  // Backup JSON
+  exportJsonBtn.addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "truebits_payroll_backup.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  importJsonBtn.addEventListener("click", () => importFileInput.click());
+  importFileInput.addEventListener("change", e => {
+    const file = e.target.files[0]; if (!file) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (data && data.companies) {
+          appData = data;
+          saveData();
+          initAfterLoad();
+          alert("Backup imported.");
+        } else {
+          alert("Invalid backup file.");
+        }
+      } catch (err) {
+        alert("Failed to import: " + err.message);
+      }
+    };
+    r.readAsText(file);
+  });
+
+  // CSV helpers
+  function downloadCsv(name, rows) {
+    const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  exportEmployeesCsvBtn.addEventListener("click", () => {
+    const company = getActiveCompany();
+    if (!company || !company.employees.length) return;
+    const rows = [["EmpID","Name","Designation","SalaryType","MonthlySalary","DailyRate","Status"]];
+    company.employees.forEach(e => {
+      rows.push([e.id,e.name,e.designation||"",e.salaryType,e.monthlySalary,e.dailyRate,e.status]);
+    });
+    downloadCsv("employees.csv", rows);
+  });
+
+  exportAttendanceCsvBtn.addEventListener("click", () => {
+    const company = getActiveCompany(); if (!company) return;
+    const m = Number(attMonthSelect.value), y = Number(attYearSelect.value);
+    const key = getMonthKey(m,y); const days = getDaysInMonth(m,y);
+    const monthData = (company.attendance && company.attendance[key]) || {};
+    const rows = []; const header=["EmpID","Name"]; for (let d=1; d<=days; d++) header.push(d);
+    rows.push(header);
+    company.employees.filter(e=>e.status==="active").forEach(emp=>{
+      const row=[emp.id,emp.name];
+      const rd=monthData[emp.id]||{};
+      for(let d=1; d<=days; d++) row.push(rd[d]||"");
+      rows.push(row);
+    });
+    downloadCsv(`attendance_${key}.csv`, rows);
+  });
+
+  exportSalaryCsvBtn.addEventListener("click", () => {
+    const company = getActiveCompany(); if (!company) return;
+    const m = Number(salMonthSelect.value), y = Number(salYearSelect.value);
+    const days = getDaysInMonth(m,y);
+    const sumMap = calcAttendanceSummary(company, m, y);
+    const rows = [["EmpID","Name","Present","Absent","Leave","Payable","PerDay","OT_Hrs","OT_Rate","Bonus","LoansAdv","OtherDed","NetSalary"]];
+    salaryTableBody.querySelectorAll("tr").forEach(tr => {
+      const netCell = tr.querySelector(".net-salary"); if (!netCell) return;
+      const empId = netCell.dataset.emp;
+      const emp = company.employees.find(e => e.id === empId);
+      const s = sumMap[empId] || {present:0, absent:0, leave:0, payable:0};
+      let perDay = emp.dailyRate || 0;
+      if (emp.salaryType === "monthly") perDay = (emp.monthlySalary || 0)/days;
+      const otHrs = Number(tr.querySelector('input[data-type="otHrs"]').value)||0;
+      const otRate = Number(tr.querySelector('input[data-type="otRate"]').value)||0;
+      const bonus = Number(tr.querySelector('input[data-type="bonus"]').value)||0;
+      const loanAdvDed = Number(tr.querySelector('input[data-type="loanAdvDed"]').value)||0;
+      const otherDed = Number(tr.querySelector('input[data-type="otherDed"]').value)||0;
+      const net = Number(netCell.textContent)||0;
+      rows.push([
+        empId,emp.name,s.present,s.absent,s.leave,s.payable,
+        perDay.toFixed(2),otHrs,otRate,bonus,loanAdvDed,otherDed,net.toFixed(2)
+      ]);
+    });
+    downloadCsv(`salary_${getMonthKey(m,y)}.csv`, rows);
+  });
+
+  // Reports
+  function renderReport() {
+    const company = getActiveCompany(); if (!company) return;
+    const m = Number(repMonthSelect.value), y = Number(repYearSelect.value);
+    const days = getDaysInMonth(m,y);
+    const sumMap = calcAttendanceSummary(company,m,y);
+    let total=0; const labels=[], values=[];
+    company.employees.filter(e=>e.status==="active").forEach(emp=>{
+      const s=sumMap[emp.id]||{payable:0};
+      let perDay=emp.dailyRate||0;
+      if(emp.salaryType==="monthly") perDay=(emp.monthlySalary||0)/days;
+      const net=perDay*s.payable;
+      if(net>0){ labels.push(emp.name); values.push(Number(net.toFixed(2))); total+=net; }
+    });
+    repTotalSalarySpan.textContent=total.toFixed(2);
+    if(!salaryChart){
+      salaryChart=new Chart(salaryChartCanvas.getContext("2d"),{
+        type:"bar",
+        data:{labels,datasets:[{label:"Net Salary",data:values}]},
+        options:{plugins:{legend:{display:false}},responsive:true,scales:{y:{beginAtZero:true}}}
+      });
+    } else {
+      salaryChart.data.labels=labels;
+      salaryChart.data.datasets[0].data=values;
+      salaryChart.update();
+    }
+  }
+  refreshReportBtn.addEventListener("click", renderReport);
+
+  // AI Audit log
+  function aiLog(msg, type="info") {
+    const div = document.createElement("div");
+    div.className = "ai-log-entry";
+    div.innerHTML = `<strong>[${type.toUpperCase()}]</strong> ${msg}`;
+    aiAuditLog.prepend(div);
+  }
+
+  // AI Attendance Audit (light)
+  function runLightAttendanceAudit() {
+    const company = getActiveCompany(); if (!company){ aiLog("No company selected.","warn"); return; }
+    const m = Number(repMonthSelect.value), y = Number(repYearSelect.value);
+    const key = getMonthKey(m,y);
+    const days = getDaysInMonth(m,y);
+    if (!company.attendance[key]) { aiLog(`No attendance data for ${key}.`,"warn"); return; }
+    const monthData = company.attendance[key];
+    let warnings=0;
+    company.employees.filter(e=>e.status==="active").forEach(emp=>{
+      const row = monthData[emp.id] || {};
+      let present=0;
+      for (let d=1; d<=days; d++){
+        const dt=new Date(y,m-1,d);
+        const s=row[d];
+        const isSunday=dt.getDay()===0;
+        if(isSunday && (s==="P"||s==="A"||s==="L"||s==="H")){
+          aiLog(`Employee ${emp.name} has ${s} on Sunday ${d}. Suggest W (weekly off).`,"warn");
+          warnings++;
+        }
+        if(!s){
+          const prev=row[d-1], next=row[d+1];
+          if((prev==="P"||prev==="H") && (next==="P"||next==="H")){
+            aiLog(`Employee ${emp.name} missing status on ${d}. Suggest A (absent).`,"info");
+          }
+        }
+        if(s==="P")present++; else if(s==="H")present+=0.5;
+      }
+      if(present>days){
+        aiLog(`Employee ${emp.name} has ${present} present days (>${days}). Check entries.`,"warn");
+        warnings++;
+      }
+    });
+    if(!warnings) aiLog(`No major attendance issues detected for ${key}.`,"info");
+  }
+
+  aiAttendanceAuditBtn.addEventListener("click", () => {
+    const mode=aiModeSelect.value;
+    if(mode==="light") runLightAttendanceAudit();
+    else if(mode==="offline") aiLog("Smart Offline attendance audit stub – attach your WASM AI here.","info");
+    else aiLog("Cloud AI attendance audit stub – call your API here.","info");
+  });
+
+  // AI Salary Audit (light)
+  function runLightSalaryAudit() {
+    const company = getActiveCompany(); if (!company){ aiLog("No company selected.","warn"); return; }
+    const m = Number(salMonthSelect.value), y = Number(salYearSelect.value);
+    const days = getDaysInMonth(m,y);
+    const sumMap = calcAttendanceSummary(company,m,y);
+    let issues=0;
+    salaryTableBody.querySelectorAll("tr").forEach(tr=>{
+      const netCell = tr.querySelector(".net-salary"); if(!netCell)return;
+      const empId = netCell.dataset.emp;
+      const emp = company.employees.find(e=>e.id===empId);
+      const s = sumMap[empId] || {payable:0};
+      let perDay=emp.dailyRate||0;
+      if(emp.salaryType==="monthly") perDay=(emp.monthlySalary||0)/days;
+      const base=perDay*s.payable;
+      const otHrs=Number(tr.querySelector('input[data-type="otHrs"]').value)||0;
+      const otRate=Number(tr.querySelector('input[data-type="otRate"]').value)||0;
+      const bonus=Number(tr.querySelector('input[data-type="bonus"]').value)||0;
+      const loanAdvDed=Number(tr.querySelector('input[data-type="loanAdvDed"]').value)||0;
+      const otherDed=Number(tr.querySelector('input[data-type="otherDed"]').value)||0;
+      const net=Number(netCell.textContent)||0;
+      const expected=base + otHrs*otRate + bonus - loanAdvDed - otherDed;
+      if(Math.abs(net-expected)>0.01){
+        aiLog(`Salary mismatch for ${emp.name}: Net ${net.toFixed(2)}, expected ${expected.toFixed(2)}.`, "warn");
+        issues++;
+      }
+      if(net<0){
+        aiLog(`Negative net salary for ${emp.name} (${net.toFixed(2)}). Check deductions.`, "warn");
+        issues++;
+      }
+      if(emp.salaryType==="monthly" && emp.monthlySalary && net>emp.monthlySalary*1.5){
+        aiLog(`Unusually high net salary for ${emp.name} (${net.toFixed(2)} > 150% of monthly).`, "warn");
+        issues++;
+      }
+    });
+    if(!issues) aiLog(`No major salary issues detected for ${getMonthKey(m,y)}.`,"info");
+  }
+
+  aiSalaryAuditBtn.addEventListener("click", () => {
+    const mode=aiModeSelect.value;
+    if(mode==="light") runLightSalaryAudit();
+    else if(mode==="offline") aiLog("Smart Offline salary audit stub – attach your local LLM here.","info");
+    else aiLog("Cloud AI salary audit stub – call your API here.","info");
+  });
+
+  // AI chat
+  function appendChatMessage(role,text){
+    const div=document.createElement("div");
+    div.className="msg "+role;
+    div.innerHTML=`<span>${text}</span>`;
+    aiChatMessages.appendChild(div);
+    aiChatMessages.scrollTop=aiChatMessages.scrollHeight;
+  }
+
+  function answerInLightMode(question){
+    const q=question.toLowerCase();
+    const company=getActiveCompany();
+    if(!company) return "No company selected.";
+    if(q.includes("total") && (q.includes("salary")||q.includes("payroll"))){
+      const m=Number(repMonthSelect.value), y=Number(repYearSelect.value);
+      const days=getDaysInMonth(m,y);
+      const sumMap=calcAttendanceSummary(company,m,y);
+      let total=0;
+      company.employees.filter(e=>e.status==="active").forEach(emp=>{
+        const s=sumMap[emp.id]||{payable:0};
+        let perDay=emp.dailyRate||0;
+        if(emp.salaryType==="monthly") perDay=(emp.monthlySalary||0)/days;
+        total+=perDay*s.payable;
+      });
+      return `Estimated total net salary for ${getMonthKey(m,y)} (without OT/bonus/deductions) is about ${total.toFixed(2)}.`;
+    }
+    if(q.includes("how many days") && (q.includes("present")||q.includes("worked"))){
+      const words=q.split(/\s+/);
+      const nameGuess=words[words.length-1];
+      const emp=company.employees.find(e=>e.name.toLowerCase().includes(nameGuess));
+      if(!emp) return "I couldn't match that employee name.";
+      const m=Number(repMonthSelect.value), y=Number(repYearSelect.value);
+      const sumMap=calcAttendanceSummary(company,m,y);
+      const s=sumMap[emp.id]||{present:0};
+      return `${emp.name} is present for ${s.present} days in ${getMonthKey(m,y)}.`;
+    }
+    if(q.includes("help")||q.includes("what can you do")){
+      return "In Light mode I can answer basic questions about total payroll and attendance, and run AI audits for anomalies.";
+    }
+    return "Light AI understands simple payroll/attendance questions. For richer answers, connect Offline or Cloud AI modes (stubs are ready in the code).";
+  }
+
+  async function callOfflineModel(prompt){
+    return "Offline AI stub: integrate your local LLM (gpt4all/llama) here to answer: " + prompt;
+  }
+  async function callCloudModel(prompt){
+    return "Cloud AI stub: call your hosted API (OpenAI etc.) here to answer: " + prompt;
+  }
+
+  aiChatSendBtn.addEventListener("click", async () => {
+    const q=aiChatInput.value.trim();
+    if(!q) return;
+    appendChatMessage("user",q);
+    aiChatInput.value="";
+    const mode=aiModeSelect.value;
+    let ans="";
+    if(mode==="light") ans=answerInLightMode(q);
+    else if(mode==="offline") ans=await callOfflineModel(q);
+    else ans=await callCloudModel(q);
+    appendChatMessage("ai",ans);
+  });
+  aiChatInput.addEventListener("keydown", e => {
+    if(e.key==="Enter" && !e.shiftKey){
+      e.preventDefault();
+      aiChatSendBtn.click();
+    }
+  });
+
+  // SETTINGS: license + password
+  function updateLicenseInfoUI() {
+    const lic = loadLicense();
+    if (!lic) {
+      licenseInfoCode.textContent = "-";
+      licenseInfoExpiry.textContent = "-";
+      licenseInfoStatus.textContent = "Not activated";
+      return;
+    }
+    licenseInfoCode.textContent = lic.code || "-";
+    licenseInfoExpiry.textContent = lic.expiry || "-";
+    licenseInfoStatus.textContent = isLicenseValid(lic) ? "Active" : "Expired";
+  }
+
+  licenseForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const lic = loadLicense() || { code: INITIAL_ACTIVATION_CODE, expiry: null };
+    const newCode = newLicenseCodeInput.value.trim();
+    const newExp = newLicenseExpiryInput.value;
+    if (newCode) lic.code = newCode;
+    if (newExp) lic.expiry = newExp;
+    if (!lic.expiry) {
+      alert("Expiry date is required for license.");
+      return;
+    }
+    saveLicense(lic);
+    updateLicenseInfoUI();
+    alert("License updated.");
+    newLicenseCodeInput.value = "";
+    newLicenseExpiryInput.value = "";
+  });
+
+  passwordForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const current = currentOwnerPasswordInput.value;
+    const n1 = newOwnerPasswordInput.value;
+    const n2 = confirmOwnerPasswordInput.value;
+    if (!verifyOwnerPassword(current)) {
+      alert("Current password is incorrect.");
+      return;
+    }
+    if (!n1 || n1.length < 4) {
+      alert("New password is too short.");
+      return;
+    }
+    if (n1 !== n2) {
+      alert("New password and confirm password do not match.");
+      return;
+    }
+    setOwnerPassword(n1);
+    currentOwnerPasswordInput.value = "";
+    newOwnerPasswordInput.value = "";
+    confirmOwnerPasswordInput.value = "";
+    alert("Owner password changed successfully.");
+  });
+
+  // Activation screen logic
+  function showActivationScreen() {
+    activationError.textContent = "";
+    activationScreen.style.display = "flex";
+  }
+  function hideActivationScreen() {
+    activationScreen.style.display = "none";
+  }
+
+  activationForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const lic = loadLicense();
+    const expectedCode = lic && lic.code ? lic.code : INITIAL_ACTIVATION_CODE;
+    const code = activationCodeInput.value.trim();
+    const expiry = activationExpiryInput.value;
+    if (!code || !expiry) {
+      activationError.textContent = "Please enter activation code and expiry date.";
+      return;
+    }
+    if (code !== expectedCode) {
+      activationError.textContent = "Invalid activation code.";
+      return;
+    }
+    const newLic = { code, expiry };
+    if (!isLicenseValid(newLic)) {
+      activationError.textContent = "Expiry date must be today or a future date.";
+      return;
+    }
+    saveLicense(newLic);
+    hideActivationScreen();
+    updateLicenseInfoUI();
+  });
+
+  function checkLicenseOnStartup() {
+    const lic = loadLicense();
+    if (!lic || !isLicenseValid(lic)) {
+      showActivationScreen();
+    } else {
+      hideActivationScreen();
+    }
+  }
+
+  // Init
+  function renderAll() {
+    renderCompanySelect();
+    renderEmployees();
+    renderAttendance();
+    renderReport();
+    renderLoans();
+    updateLicenseInfoUI();
+  }
+  function initAfterLoad(){
+    populateMonthYearSelects();
+    if(!appData.companies.length) createCompany("My First Company");
+    renderAll();
+  }
+
+  // Startup
+  loadData();
+  ensureOwnerPassword();
+  initAfterLoad();
+  checkLicenseOnStartup();
+</script>
+</body>
+</html>
